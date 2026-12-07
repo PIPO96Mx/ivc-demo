@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI tools and infrastructure · IVC</title>
+<style>
+:root{color-scheme:light;--ink:#100541;--muted:#626779;--pink:#ff2e69;--magenta:#dc439a;--violet:#aa6bea}
+*{box-sizing:border-box}
+html{min-height:100%;background:#f3effe}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:Manrope,"Segoe UI",Arial,sans-serif}
+button{font:inherit}
+.infrastructure{position:relative;isolation:isolate;min-height:100svh;overflow:hidden;display:grid;align-items:center;background:radial-gradient(ellipse 69% 78% at 50% 20%,#fff 0%,#fbfafE 30%,#f4f1fc 75%,#eee8fc 100%);padding:clamp(42px,7.7vw,92px) clamp(20px,6vw,88px) clamp(52px,8.2vw,105px)}
+.infrastructure::before{content:"";position:absolute;height:1px;inset:3px 8.6% auto;background:#e9e6f3;opacity:.69}
+.light-field{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.red-light{position:absolute;left:50%;bottom:0;translate:calc(-50% + var(--pointer-x,0px)) 0;width:clamp(320px,66vw,900px);height:clamp(66px,12vw,148px);background:radial-gradient(ellipse 50% 100% at 50% 108%,#ff3269f2 0%,#ff638b9c 28%,#fd8ca65c 48%,#f9acc424 68%,transparent 100%);transform-origin:50% 100%;animation:red-travel 15s ease-in-out infinite;will-change:transform,opacity}
+@keyframes red-travel{0%,100%{transform:translateX(-6%) scale(.86,.86);opacity:.82}33%{transform:translateX(6%) scale(1.04,1.04);opacity:.93}67%{transform:translateX(11%) scale(.94,1.12);opacity:.88}}
+.wrap{width:min(100%,1080px);margin-inline:auto}
+h1,p{margin:0}
+h1{max-width:820px;margin-inline:auto;text-align:center;font-weight:550;font-size:clamp(27px,3.4vw,47px);line-height:1.16;letter-spacing:-.037em;text-wrap:balance}
+h1 .muted{color:var(--muted)}
+.sheen{display:inline-block;color:#d94393;font:italic 1.15em/.98 Georgia,"Times New Roman",serif;letter-spacing:-.06em;white-space:nowrap;padding:.08em .07em .13em .015em;vertical-align:-.035em}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ .sheen{color:transparent;background:linear-gradient(101deg,#ff2c67 0%,#d73fa7 14%,#ac68e8 29%,#ff2c67 40%,#ffd3ec 48%,#fff4fa 52%,#c776e9 59%,#ff2c67 72%,#d73fa7 85%,#ac68e8 100%);background-size:340% 100%;background-position:100% 50%;-webkit-background-clip:text;background-clip:text;animation:type-sheen 12s ease-in-out infinite}
+}
+@keyframes type-sheen{0%,18%{background-position:100% 50%}52%,100%{background-position:0% 50%}}
+.without{text-align:center;color:var(--muted);font-size:clamp(14px,1.45vw,18px);margin-top:clamp(30px,4vw,57px);font-weight:500}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3.1vw,52px);max-width:825px;margin:8px auto 0;text-align:center}
+.item{display:grid;justify-items:center;align-content:start;gap:8px}
+.item p{max-width:25ch;font-size:clamp(15px,1.75vw,21px);font-weight:600;line-height:1.39;letter-spacing:-.023em;text-wrap:pretty}
+.icon-button{appearance:none;border:0;background:transparent;display:grid;place-items:center;width:48px;height:48px;padding:8px;border-radius:50%;color:inherit;cursor:pointer;position:relative}
+.icon-button::before{content:"";position:absolute;inset:2px;border-radius:inherit;background:radial-gradient(circle,#f386a627,transparent 68%);opacity:0;transition:opacity .26s ease}
+.icon-button:hover::before,.icon-button:focus-visible::before{opacity:1}
+.icon-button:focus-visible{outline:2px solid #ac60d5;outline-offset:1px}
+.icon{position:relative;width:clamp(27px,3vw,38px);height:clamp(27px,3vw,38px);overflow:visible;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icon .network-pulse{stroke-dasharray:5 35;animation:packet 4.9s linear infinite;filter:drop-shadow(0 0 1px #ff3576)}
+.icon .network-base{opacity:.43}
+.icon .network-dot{fill:#faf7ff}
+.icon .clock-hand{transform-origin:16px 16px;animation:noon 19s cubic-bezier(.53,.08,.43,.94) infinite}
+.icon .orbit{transform-origin:16px 16px;animation:orbit 15s linear infinite}
+@keyframes packet{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}
+@keyframes noon{0%,10%{transform:rotate(0deg)}90%,100%{transform:rotate(360deg)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.outro{margin:clamp(29px,4vw,58px) auto 0;max-width:min(100%,600px);text-align:center;color:var(--muted);font-size:clamp(11px,1.15vw,15px);line-height:1.52;text-wrap:pretty}
+@media(max-width:660px){.title-break{display:none}.infrastructure{padding-inline:clamp(19px,6vw,42px);padding-block:48px 75px}.items{grid-template-columns:1fr;gap:19px;margin-top:12px}.item{gap:2px}.item p{max-width:35ch}.without{margin-top:26px}}
+@media(prefers-reduced-motion:reduce){.red-light,.sheen,.icon .network-pulse,.icon .clock-hand,.icon .orbit{animation:none}.icon-button::before{transition:none}}
+</style>
+</head>
+<body>
+<section class="infrastructure" aria-labelledby="infrastructure-title">
+ <div class="light-field" aria-hidden="true"><div class="red-light"></div></div>
+ <div class="wrap">
+  <h1 id="infrastructure-title">Anyone can add <em class="sheen">AI tools.</em> <span class="muted">The infrastructure<br class="title-break"> behind them is the hard part.</span></h1>
+  <p class="without">Without it:</p>
+  <div class="items">
+   <article class="item">
+    <button class="icon-button" type="button" aria-label="Animate the connected tools">
+     <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="tools-color" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#ff2e69"/><stop offset=".47" stop-color="#dc439a"/><stop offset="1" stop-color="#aa6bea"/></linearGradient></defs>
+      <g stroke="url(#tools-color)">
+       <path class="network-base" d="M6.5 26.5 16 6l9.5 20.5" pathLength="40"/>
+       <path class="network-pulse" d="M6.5 26.5 16 6l9.5 20.5" pathLength="40"/>
+       <circle class="network-dot" cx="6.5" cy="26.5" r="3.35"/><circle class="network-dot" cx="16" cy="6" r="3.35"/><circle class="network-dot" cx="25.5" cy="26.5" r="3.35"/>
+      </g>
+     </svg>
+    </button>
+    <p>Your tools don’t share what they know. Someone on your team fills the gaps by hand.</p>
+   </article>
+   <article class="item">
+    <button class="icon-button" type="button" aria-label="Animate the clock">
+     <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="clock-color" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#ff2e69"/><stop offset=".47" stop-color="#dc439a"/><stop offset="1" stop-color="#aa6bea"/></linearGradient></defs>
+      <g stroke="url(#clock-color)">
+       <circle cx="16" cy="16" r="12.7"/><path d="M16 16v-5"/><path class="clock-hand" d="M16 16V8.3"/><circle cx="16" cy="16" r=".6"/>
+      </g>
+     </svg>
+    </button>
+    <p>Routine work eats the hours your people need for strategy.</p>
+   </article>
+   <article class="item">
+    <button class="icon-button" type="button" aria-label="Animate the revolving arrows">
+     <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="arrows-color" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#ff2e69"/><stop offset=".47" stop-color="#dc439a"/><stop offset="1" stop-color="#aa6bea"/></linearGradient></defs>
+      <g stroke="url(#arrows-color)"><g class="orbit">
+       <path d="M3.1 14.6A13 13 0 0 1 27.9 10.5m-.1-7.1v7.3h-7.3M28.9 17.4A13 13 0 0 1 4.1 21.5m.1 7.1v-7.3h7.3"/>
+      </g></g>
+     </svg>
+    </button>
+    <p>AI drafts don’t know your voice or your rules, so they need rework.</p>
+   </article>
+  </div>
+  <p class="outro">We got tired of working this way too. So we built the system we always wished we had.<br>Now we build it for you, grounded in your knowledge and shaped by your rules.</p>
+ </div>
+</section>
+<script>
+const section=document.querySelector('.infrastructure');
+const field=section.querySelector('.red-light');
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let target=0,value=0,frame=0;
+function move(){
+  frame=0;
+  value+=(target-value)*.075;
+  field.style.setProperty('--pointer-x',value.toFixed(2)+'px');
+  if(Math.abs(target-value)>.15)frame=requestAnimationFrame(move);
+}
+function aim(next){
+  target=next;
+  if(!frame)frame=requestAnimationFrame(move);
+}
+section.addEventListener('pointermove',event=>{
+  if(still.matches || event.pointerType==='touch')return;
+  const rect=section.getBoundingClientRect();
+  aim((Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width))-.5)*Math.min(150,rect.width*.16));
+},{passive:true});
+section.addEventListener('pointerleave',()=>aim(0));
+still.addEventListener('change',()=>aim(0));
+document.querySelectorAll('.icon-button').forEach(button=>{
+  let glow;
+  button.addEventListener('click',()=>{
+    if(still.matches)return;
+    const motion=button.querySelector('.network-pulse,.clock-hand,.orbit');
+    motion?.getAnimations().forEach(animation=>{animation.currentTime=0;animation.play();});
+    glow?.cancel();
+    glow=button.querySelector('svg').animate([
+      {filter:'drop-shadow(0 0 0 transparent)'},
+      {filter:'drop-shadow(0 0 5px #f74e94a8)',offset:.34},
+      {filter:'drop-shadow(0 0 0 transparent)'}
+    ],{duration:760,easing:'ease-out'});
+  });
+});
+</script>
+</body>
+</html>

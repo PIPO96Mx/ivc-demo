@@ -12,9 +12,14 @@ body{margin:0;min-height:100vh;color:var(--ink);font-family:Manrope,"Segoe UI",A
 button{font:inherit}
 .infrastructure{position:relative;isolation:isolate;min-height:100svh;overflow:hidden;display:grid;align-items:center;background:radial-gradient(ellipse 69% 78% at 50% 20%,#fff 0%,#fbfafE 30%,#f4f1fc 75%,#eee8fc 100%);padding:clamp(42px,7.7vw,92px) clamp(20px,6vw,88px) clamp(52px,8.2vw,105px)}
 .infrastructure::before{content:"";position:absolute;height:1px;inset:3px 8.6% auto;background:#e9e6f3;opacity:.69}
-.light-field{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.red-light{position:absolute;left:50%;bottom:0;translate:calc(-50% + var(--pointer-x,0px)) 0;width:clamp(320px,66vw,900px);height:clamp(66px,12vw,148px);background:radial-gradient(ellipse 50% 100% at 50% 108%,#ff3269f2 0%,#ff638b9c 28%,#fd8ca65c 48%,#f9acc424 68%,transparent 100%);transform-origin:50% 100%;animation:red-travel 15s ease-in-out infinite;will-change:transform,opacity}
-@keyframes red-travel{0%,100%{transform:translateX(-6%) scale(.86,.86);opacity:.82}33%{transform:translateX(6%) scale(1.04,1.04);opacity:.93}67%{transform:translateX(11%) scale(.94,1.12);opacity:.88}}
+.light-field{position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:50% 100%}
+.red-light{position:absolute;left:50%;bottom:0;translate:calc(-50% + var(--pointer-x,0px)) 0;scale:var(--bloom-x,1) var(--bloom-y,1);width:clamp(320px,66vw,900px);height:clamp(66px,12vw,148px);background:radial-gradient(ellipse 50% 100% at 50% 108%,#ff3269f2 0%,#ff638b9c 28%,#fd8ca65c 48%,#f9acc424 68%,transparent 100%);transform-origin:50% 100%;animation:red-travel 10.5s ease-in-out infinite;will-change:transform,opacity}
+@keyframes red-travel{
+ 0%,100%{transform:translateX(0) scale(.72,.73);opacity:.79}
+ 31%{transform:translateX(-7%) scale(1.14,1.08);opacity:.86}
+ 58%{transform:translateX(5%) scale(1.48,1.32);opacity:1}
+ 82%{transform:translateX(2%) scale(.96,.94);opacity:.88}
+}
 .wrap{width:min(100%,1080px);margin-inline:auto}
 h1,p{margin:0}
 h1{max-width:820px;margin-inline:auto;text-align:center;font-weight:550;font-size:clamp(27px,3.4vw,47px);line-height:1.16;letter-spacing:-.037em;text-wrap:balance}
@@ -96,24 +101,41 @@ h1 .muted{color:var(--muted)}
 const section=document.querySelector('.infrastructure');
 const field=section.querySelector('.red-light');
 const still=matchMedia('(prefers-reduced-motion: reduce)');
-let target=0,value=0,frame=0;
+const lightArea=section.querySelector('.light-field');
+let pulse;
+let target=0,value=0,spreadTarget=0,spread=0,frame=0;
 function move(){
   frame=0;
-  value+=(target-value)*.075;
+  value+=(target-value)*.082;
+  spread+=(spreadTarget-spread)*.078;
   field.style.setProperty('--pointer-x',value.toFixed(2)+'px');
-  if(Math.abs(target-value)>.15)frame=requestAnimationFrame(move);
+  field.style.setProperty('--bloom-x',(1+spread*.31).toFixed(3));
+  field.style.setProperty('--bloom-y',(1+spread*.38).toFixed(3));
+  if(Math.abs(target-value)>.15||Math.abs(spreadTarget-spread)>.002)frame=requestAnimationFrame(move);
 }
-function aim(next){
-  target=next;
+function aim(next,bloom=0){
+  target=next; spreadTarget=bloom;
   if(!frame)frame=requestAnimationFrame(move);
 }
 section.addEventListener('pointermove',event=>{
   if(still.matches || event.pointerType==='touch')return;
   const rect=section.getBoundingClientRect();
-  aim((Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width))-.5)*Math.min(150,rect.width*.16));
+  const px=Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width));
+  const py=Math.min(1,Math.max(0,(event.clientY-rect.top)/rect.height));
+  const depth=Math.pow(Math.max(0,(py-.36)/.64),1.5);
+  aim((px-.5)*Math.min(260,rect.width*.28),depth);
+},{passive:true});
+section.addEventListener('pointerdown',()=>{
+  if(still.matches)return;
+  pulse?.cancel();
+  pulse=lightArea.animate([
+   {transform:'scale(1,1)'},
+   {transform:'scale(1.36,1.27)',offset:.33},
+   {transform:'scale(1,1)'}
+  ],{duration:1550,easing:'cubic-bezier(.24,.68,.29,1)'});
 },{passive:true});
 section.addEventListener('pointerleave',()=>aim(0));
-still.addEventListener('change',()=>aim(0));
+still.addEventListener('change',()=>{if(still.matches)pulse?.cancel();aim(0);});
 document.querySelectorAll('.icon-button').forEach(button=>{
   let glow;
   button.addEventListener('click',()=>{

@@ -116,55 +116,58 @@ vec3 throughVolume(vec3 p,vec3 n,vec3 ray, vec3 key){
   return tint*(vec3(.13,.15,.175)*backFace+vec3(.12,.16,.19)*backRim);
 }
 
+float studioWindow(vec3 point,vec3 ray,vec3 center,vec3 normal,vec2 halfSize,float falloff){
+  float approach=-dot(ray,normal);
+  if(approach<=.005)return 0.;
+  float distanceToPanel=dot(point-center,normal)/approach;
+  vec3 at=point+ray*distanceToPanel-center;
+  vec3 u=abs(normal.y)>.5?vec3(1,0,0):vec3(0,0,1);
+  vec3 v=normalize(cross(normal,u));
+  vec2 position=abs(vec2(dot(at,u),dot(at,v)))/halfSize;
+  float edge=(1.-smoothstep(1.-falloff,1.,position.x))*(1.-smoothstep(1.-falloff,1.,position.y));
+  return edge*smoothstep(.02,.30,approach);
+}
+
+
+
 vec3 material(vec3 p,vec3 n,vec3 ray){
-  vec3 key=normalize(vec3(-.73,.63,.91));
-  vec3 fill=normalize(vec3(.82,.14,-.32));
+  vec3 key=normalize(vec3(-.72,.62,.98));
   vec3 worldNormal=vec3(dot(inversePose[0],n),dot(inversePose[1],n),dot(inversePose[2],n));
-  vec3 reflection=reflect(ray,worldNormal);
-  vec3 localKey=inversePose*key;
+  vec3 wp=vec3(dot(inversePose[0],p),dot(inversePose[1],p),dot(inversePose[2],p));
+  vec3 reflected=reflect(ray,worldNormal);
   float face=clamp(dot(worldNormal,-ray),0.,1.);
-  float ao=clamp(.86+1.4*shape(p+n*.10),.80,1.);
-  float violetSide=smoothstep(-.45,.85,worldNormal.x);
-  vec3 base=mix(vec3(.135,.102,.235),vec3(.066,.029,.205),violetSide)*ao;
+  float ao=clamp(.83+1.65*shape(p+n*.10),.76,1.);
   float diffuse=max(dot(worldNormal,key),0.);
-  base+=vec3(.99,.932,1.08)*pow(diffuse,1.18)*(.89+.11*shade(p+n*.004,localKey));
-  base+=vec3(.036,.017,.138)*max(dot(worldNormal,fill),0.);
-  float tipDistance=max(max(abs(p.x),abs(p.y)),abs(p.z));
-  float gloss=mix(.29,1.,smoothstep(.51,.98,tipDistance));
-  base+=gloss*vec3(.79,.71,.91)*panel(reflection,key,.54,.74);
-  base+=gloss*vec3(.089,.04,.33)*panel(reflection,fill,.39,.71);
-  float fresnel=.045+.955*pow(1.-face,4.5);
-  vec3 body=throughVolume(p,n,ray,localKey)*vec3(.65,.49,1.30);
-  float ribbon=panel(reflection,normalize(vec3(-.31,.76,.57)),.28,.82);
-  float upperSoft=exp(-dot(p-vec3(-.13,1.25,.18),p-vec3(-.13,1.25,.18))*.81);
-  float junctionSoft=exp(-dot(p-vec3(.29,.45,.26),p-vec3(.29,.45,.26))*9.2);
-  base+=vec3(.24,.194,.285)*ribbon*upperSoft*sqrt(max(diffuse,0.));
-  base+=vec3(.30,.255,.37)*junctionSoft*smoothstep(.18,.78,diffuse);
-  // A polished pearl coat changes tint with incidence and reflected direction.
-  float angle=1.-face;
-  float sweep=clamp(angle*.83+.17*(reflection.x*.5+.5),0.,1.);
-  vec3 pearl=mix(vec3(.99,.92,1.),vec3(.52,.31,1.),smoothstep(.09,.59,sweep));
-  pearl=mix(pearl,vec3(1.,.53,.75),smoothstep(.47,.94,sweep));
-  float mainSoftbox=panel(reflection,key,.56,.83);
-  float flankSoftbox=panel(reflection,normalize(vec3(.64,.27,.74)),.39,.86);
-  float studio=max(mainSoftbox,.58*flankSoftbox);
-  float microRim=pow(angle,3.1);
-  float weight=gloss*(.09+.30*studio+.14*microRim);
-  vec3 coat=pearl*weight*(.49+.52*face+.64*fresnel);
+  float coolSide=smoothstep(-.53,.63,worldNormal.x);
+  vec3 metal=mix(vec3(.092,.063,.17),vec3(.046,.023,.125),coolSide)*ao;
+  metal+=vec3(.43,.38,.52)*pow(diffuse,1.5);
+  float whiten=studioWindow(wp,reflected,vec3(-3.8,.29,.49),vec3(1.,0.,0.),vec2(1.28,1.75),.75);
+  float kick=studioWindow(wp,reflected,vec3(3.9,-.39,-.95),vec3(-1.,0.,0.),vec2(1.32,2.3),.85);
+  float overhead=studioWindow(wp,reflected,vec3(-.7,3.4,-1.7),vec3(0.,-1.,0.),vec2(2.05,1.65),.80);
+  float strip=studioWindow(wp,reflected,vec3(-3.82,-.98,.18),vec3(1.,0.,0.),vec2(.41,.85),.80);
+  float fresnel=pow(1.-face,2.65);
+  float angular=clamp(.8*(1.-face)+.2*(.5+.5*reflected.x),0.,1.);
+  vec3 pearl=mix(vec3(1.04,.97,1.10),vec3(.57,.37,1.1),smoothstep(.11,.61,angular));
+  pearl=mix(pearl,vec3(1.14,.59,.82),smoothstep(.51,.95,angular));
+  vec3 reflection=pearl*(.89*whiten+.65*overhead+.35*strip);
+  reflection+=vec3(.16,.069,.38)*kick;
+  reflection+=pearl*(.14+.24*max(whiten,overhead))*fresnel;
   vec3 a=abs(p);
-  vec3 tip=a.x>=a.y&&a.x>=a.z?vec3(1.62,0,0):(a.y>=a.z?vec3(0,1.63,0):vec3(0,0,1.62));
-  vec3 behind=a-tip;
+  float major=max(a.x,max(a.y,a.z));
+  float minor=min(a.x,min(a.y,a.z));
+  float middle=max(min(a.x,a.y),min(max(a.x,a.y),a.z));
   float vertical=step(max(a.x,a.z),a.y);
-  float warmth=mix(.95,.09,vertical*step(0.,p.y));
-  float soft=exp(-4.5*dot(behind,behind));
-  vec3 brightOffset=behind-vec3(.05,.18,.08);
-  float bright=exp(-13.*dot(brightOffset,brightOffset));
-  vec3 lobe=vec3(.62,.095,.158)*soft+vec3(.89,.52,.243)*bright;
-  float flash=.97+.03*sin(time*1.45);
-  vec3 core=vec3(.047,.032,.095)*exp(-2.7*dot(p,p));
-  float upper=vertical*step(0.,p.y)*exp(-pow(abs(p.y-1.44)/.39,2.));
-  base+=upper*vec3(.22,.20,.25)*smoothstep(.31,.63,diffuse);
-  return base*(1.-.12*weight-.10*fresnel)+coat+body*(.48-.25*fresnel)+core+flash*warmth*lobe;
+  float enableWarm=mix(1.,.07,vertical*step(0.,p.y));
+  float phase=dot(p,vec3(1.9,2.4,2.1));
+  float edgeLight=exp(-pow(abs(1.79-major)*4.9,2.)-pow(abs(.35-middle)*7.4,2.));
+  float warmSpot=exp(-pow(abs(1.69-major)*5.6,2.)-pow(abs(.21-minor)*4.25,2.));
+  float prism=.5+.5*sin(phase+reflected.x*.85);
+  vec3 film=mix(vec3(.90,.20,.34),vec3(1.14,.72,.33),prism);
+  vec3 amber=enableWarm*(film*.39*edgeLight + vec3(.44,.09,.22)*warmSpot*.34);
+  float center=exp(-dot(p-vec3(.28,.43,.29),p-vec3(.28,.43,.29))*12.);
+  metal+=vec3(.32,.26,.40)*center*smoothstep(.28,.75,diffuse);
+  vec3 remnant=throughVolume(p,n,ray,inversePose*key)*vec3(.19,.14,.36);
+  return metal+reflection+remnant+amber*(.985+.015*sin(time*1.4));
 }
 
 void main(){

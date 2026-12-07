@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figura IVC · Cristal violeta</title>
+<style>
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:transparent;color:#fafafa;font:14px system-ui,sans-serif}
+main{position:relative;height:100%;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas[data-dragging]{cursor:grabbing}
+:focus-visible{outline:2px solid #ffbc89;outline-offset:-4px}
+footer{position:absolute;inset:auto clamp(16px,4vw,56px) max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:14px;pointer-events:none}
+p{margin:0} #hint,#status{background:#242424;color:#fafafa;border-radius:18px;padding:8px 12px}
+button{pointer-events:auto;color:inherit;background:#121212;border:1px solid #414141;border-radius:24px;padding:10px 16px;font:inherit;cursor:pointer}
+button:hover{background:#2a211c}
+#status{position:absolute;top:50%;left:50%;width:min(80%,32em);translate:-50% -50%;text-align:center}
+</style>
+<main>
+<canvas id="scene" tabindex="0" aria-label="Figura de seis brazos iluminados" aria-describedby="hint" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Q E"></canvas>
+<footer><p id="hint">Arrastra para girar</p><button id="reset" type="button">Restablecer vista</button></footer>
+<p id="status" role="status" hidden></p>
+</main>
+<script id="fragment" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 size;
+uniform mat3 inversePose;
+uniform float time;
+
+float shape(vec3 p){
+  // The sorted coordinates identify the closest of the six arms.
+  vec3 a=abs(p);
+  float major=max(a.x,max(a.y,a.z));
+  float minor=min(a.x,min(a.y,a.z));
+  float middle=max(min(a.x,a.y),min(max(a.x,a.y),a.z));
+  const float bevel=.016;
+  const float width=.39-bevel;
+  const float lengthOfArm=1.87-bevel;
+  vec3 walls=vec3(major-lengthOfArm,middle-width,minor-width);
+  float outside=length(max(walls,0.));
+  // Inside, measure to the exposed end or to the outside of the junction.
+  // A face shared by two arms contributes no surface.
+  float junction=length(vec2(max(width-major,0.),max(width-middle,0.)));
+  float inside=min(max(lengthOfArm-major,0.),junction);
+  float distance=outside-inside-bevel;
+
+  // Round the reentrant transitions without touching the straight arm ends.
+  const float rootRadius=.084;
+  vec2 corner=vec2(major,middle)-.39;
+  vec2 toRound=vec2(rootRadius)-corner;
+  float roundedExterior=length(max(toRound,0.))+min(max(toRound.x,toRound.y),0.)-rootRadius;
+  vec2 toSharp=-corner;
+  float sharpExterior=length(max(toSharp,0.))+min(max(toSharp.x,toSharp.y),0.);
+  return distance-max(roundedExterior-sharpExterior,0.);
+}
+vec3 normalAt(vec3 p){
+  vec2 e=vec2(.0012,0);
+  return normalize(vec3(shape(p+e.xyy)-shape(p-e.xyy),
+                        shape(p+e.yxy)-shape(p-e.yxy),
+                        shape(p+e.yyx)-shape(p-e.yyx)));
+}
+
+float shade(vec3 p,vec3 direction){
+  float light=1., travel=.014;
+  for(int i=0;i<14;i++){
+    float d=shape(p+direction*travel);
+    light=min(light,12.*d/travel);
+    travel+=clamp(d,.014,.3);
+  }
+  return clamp(light,0.,1.);
+}
+
+float panel(vec3 reflection,vec3 direction,float width,float height){
+  vec3 side=normalize(cross(direction,vec3(0,1,0)));
+  vec3 up=cross(side,direction);
+  vec2 d=abs(vec2(dot(reflection,side),dot(reflection,up)));
+  return (1.-smoothstep(.55,1.,d.x/width))*(1.-smoothstep(.55,1.,d.y/height))
+    * smoothstep(.2,.8,dot(reflection,direction));
+}
+
+vec3 throughVolume(vec3 p,vec3 n,vec3 ray, vec3 key){
+  vec3 bent=refract(inversePose*ray,n,1./1.31);
+  float depth=.008;
+  vec3 rear=p+bent*depth;
+  for(int i=0;i<40;i++){
+    rear=p+bent*depth;
+    float inside=shape(rear);
+    if(inside>-.001)break;
+    depth+=max(-inside*.86,.004);
+  }
+  vec3 rearNormal=normalAt(rear);
+  float backFace=.35+.65*max(dot(rearNormal,key),0.);
+  float backRim=pow(1.-clamp(dot(rearNormal,bent),0.,1.),2.);
+  vec3 tint=exp(-depth*vec3(.53,.61,.70));
+  return tint*(vec3(.13,.15,.175)*backFace+vec3(.12,.16,.19)*backRim);
+}
+
+vec3 material(vec3 p,vec3 n,vec3 ray){
+  vec3 key=normalize(vec3(-.73,.63,.91));
+  vec3 fill=normalize(vec3(.82,.14,-.32));
+  vec3 worldNormal=vec3(dot(inversePose[0],n),dot(inversePose[1],n),dot(inversePose[2],n));
+  vec3 reflection=reflect(ray,worldNormal);
+  vec3 localKey=inversePose*key;
+  float face=clamp(dot(worldNormal,-ray),0.,1.);
+  float ao=clamp(.86+1.4*shape(p+n*.10),.80,1.);
+  float violetSide=smoothstep(-.45,.85,worldNormal.x);
+  vec3 base=mix(vec3(.135,.102,.235),vec3(.066,.029,.205),violetSide)*ao;
+  float diffuse=max(dot(worldNormal,key),0.);
+  base+=vec3(.99,.932,1.08)*pow(diffuse,1.18)*(.89+.11*shade(p+n*.004,localKey));
+  base+=vec3(.036,.017,.138)*max(dot(worldNormal,fill),0.);
+  float tipDistance=max(max(abs(p.x),abs(p.y)),abs(p.z));
+  float gloss=mix(.29,1.,smoothstep(.51,.98,tipDistance));
+  base+=gloss*vec3(.79,.71,.91)*panel(reflection,key,.54,.74);
+  base+=gloss*vec3(.089,.04,.33)*panel(reflection,fill,.39,.71);
+  float fresnel=.045+.955*pow(1.-face,4.5);
+  vec3 body=throughVolume(p,n,ray,localKey)*vec3(.65,.49,1.30);
+  float ribbon=panel(reflection,normalize(vec3(-.31,.76,.57)),.28,.82);
+  float upperSoft=exp(-dot(p-vec3(-.13,1.25,.18),p-vec3(-.13,1.25,.18))*.81);
+  float junctionSoft=exp(-dot(p-vec3(.29,.45,.26),p-vec3(.29,.45,.26))*9.2);
+  base+=vec3(.24,.194,.285)*ribbon*upperSoft*sqrt(max(diffuse,0.));
+  base+=vec3(.30,.255,.37)*junctionSoft*smoothstep(.18,.78,diffuse);
+  vec3 coat=gloss*(.09+.34*panel(reflection,key,.53,.88))*fresnel*vec3(.89,.82,1.);
+  vec3 a=abs(p);
+  vec3 tip=a.x>=a.y&&a.x>=a.z?vec3(1.62,0,0):(a.y>=a.z?vec3(0,1.63,0):vec3(0,0,1.62));
+  vec3 behind=a-tip;
+  float vertical=step(max(a.x,a.z),a.y);
+  float warmth=mix(.95,.09,vertical*step(0.,p.y));
+  float soft=exp(-4.5*dot(behind,behind));
+  vec3 brightOffset=behind-vec3(.05,.18,.08);
+  float bright=exp(-13.*dot(brightOffset,brightOffset));
+  vec3 lobe=vec3(.62,.095,.158)*soft+vec3(.89,.52,.243)*bright;
+  float flash=.97+.03*sin(time*1.45);
+  vec3 core=vec3(.047,.032,.095)*exp(-2.7*dot(p,p));
+  float upper=vertical*step(0.,p.y)*exp(-pow(abs(p.y-1.44)/.39,2.));
+  base+=upper*vec3(.22,.20,.25)*smoothstep(.31,.63,diffuse);
+  return base*(1.-.10*fresnel)+coat+body*(.48-.25*fresnel)+core+flash*warmth*lobe;
+}
+
+void main(){
+  vec2 uv=(2.*gl_FragCoord.xy-size)/min(size.x,size.y);
+  vec3 origin=vec3(0,0,7.2);
+  vec3 ray=normalize(vec3(uv*.33,-1));
+  vec3 ro=inversePose*origin, rd=inversePose*ray;
+  float axis=dot(ro,rd);
+  float bound=axis*axis-dot(ro,ro)+4.7;
+  vec3 color=vec3(0);
+  float opacity=0.;
+  if(bound>0.){
+    float start=-axis-sqrt(bound), end=-axis+sqrt(bound), travel=start;
+    float closest=1.;
+    bool hit=false;
+    vec3 p=ro+rd*travel;
+    for(int i=0;i<85;i++){
+      p=ro+rd*travel;
+      float d=shape(p);
+      closest=min(closest,d);
+      if(d<.0012){hit=true;break;}
+      travel+=d;
+      if(travel>end)break;
+    }
+    if(hit){
+      opacity=1.;
+      color=material(p,normalAt(p),ray);
+      color=1.-exp(-color*1.3);
+      color=pow(max(color,0.),vec3(.4545));
+    } else {
+      opacity=.12*exp(-max(closest,0.)*37.);
+      color=vec3(.58,.26,.70);
+    }
+  }
+  gl_FragColor=vec4(color,opacity);
+}
+</script>
+<script>
+'use strict';
+const canvas = document.querySelector('#scene');
+const reset = document.querySelector('#reset');
+const hint = document.querySelector('#hint');
+const status = document.querySelector('#status');
+if (new URLSearchParams(location.search).get('controles') === '0') {
+  document.querySelector('footer').hidden = true;
+  canvas.removeAttribute('aria-describedby');
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)');
+function updateHint() {
+  hint.textContent = coarse.matches ? 'Desliza para girar' : 'Arrastra para girar';
+}
+coarse.addEventListener('change', updateHint);
+updateHint();
+
+const normalize = v => {
+  const length = Math.hypot(...v);
+  return v.map(x => x / length);
+};
+const rotation = (axis, angle) => [
+  ...axis.map(x => x * Math.sin(angle / 2)), Math.cos(angle / 2)
+];
+function multiply([x,y,z,w], [a,b,c,d]) {
+  return [w*a+x*d+y*c-z*b, w*b-x*c+y*d+z*a,
+          w*c+x*b-y*a+z*d, w*d-x*a-y*b-z*c];
+}
+function inverseMatrix([x,y,z,w]) {
+  return [
+    1-2*(y*y+z*z), 2*(x*y-w*z), 2*(x*z+w*y),
+    2*(x*y+w*z), 1-2*(x*x+z*z), 2*(y*z-w*x),
+    2*(x*z-w*y), 2*(y*z+w*x), 1-2*(x*x+y*y)
+  ];
+}
+const initial = multiply(rotation([1,0,0], .34), rotation([0,1,0], -.70));
+let pose = initial;
+let pointer = null;
+let previous;
+let lastMove;
+let previousFrame;
+const idleSpeed = .24;
+const idleAxis = normalize([.22,.95,.24]);
+let spinAxis = idleAxis;
+let spin = idleSpeed;
+
+function trackball(event) {
+  const bounds = canvas.getBoundingClientRect();
+  const radius = Math.min(bounds.width, bounds.height) * .405;
+  const x = (event.clientX - bounds.left - bounds.width / 2) / radius;
+  const y = (bounds.top + bounds.height / 2 - event.clientY) / radius;
+  const distance = x*x + y*y;
+  return normalize([x, y, distance < .5 ? Math.sqrt(1-distance) : .5/Math.sqrt(distance)]);
+}
+function rotateDrag(from, to, elapsed) {
+  const [x,y,z] = from;
+  const [a,b,c] = to;
+  const cross = [y*c-z*b, z*a-x*c, x*b-y*a];
+  const sine = Math.hypot(...cross);
+  if (sine < 1e-7) return;
+  const axis = normalize(cross);
+  const angle = Math.atan2(sine, x*a+y*b+z*c);
+  pose = normalize(multiply(rotation(axis,angle), pose));
+  const speed = Math.min(angle / Math.max(elapsed,.004), 18);
+  const response = 1 - Math.exp(-elapsed / .038);
+  const velocity = axis.map((component,i) =>
+    spinAxis[i] * spin * (1-response) + component * speed * response);
+  spin = Math.hypot(...velocity);
+  if (spin > 1e-5) spinAxis = normalize(velocity);
+}
+function advance(now) {
+  const elapsed = previousFrame === undefined ? 0 : Math.min((now-previousFrame)/1000,.05);
+  previousFrame = now;
+  if (pointer !== null || reduced.matches || spin <= 0) return;
+  const fade = Math.exp(-elapsed*.72);
+  const angle = idleSpeed*elapsed + (spin-idleSpeed)*(1-fade)/.72;
+  pose = normalize(multiply(rotation(spinAxis,angle),pose));
+  spin = idleSpeed + (spin-idleSpeed)*fade;
+}
+function connectControls() {
+  canvas.addEventListener('pointerdown', event => {
+    if (pointer !== null || event.button !== 0) return;
+    canvas.focus({preventScroll:true});
+    pointer = event.pointerId;
+    previous = trackball(event);
+    lastMove = event.timeStamp;
+    spin = 0;
+    canvas.setPointerCapture(pointer);
+    canvas.setAttribute('data-dragging', '');
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointer) return;
+    const next = trackball(event);
+    const elapsed = Math.max((event.timeStamp-lastMove)/1000,.004);
+    if (elapsed > .12) spin = 0;
+    rotateDrag(previous, next, elapsed);
+    lastMove = event.timeStamp;
+    previous = next;
+    schedule();
+  });
+  function release(event) {
+    if (event.pointerId !== pointer) return;
+    pointer = null;
+    const paused = Math.max(0,(event.timeStamp-lastMove)/1000-.045);
+    spin = event.type === 'pointerup' ? Math.max(idleSpeed,spin*Math.exp(-paused*10)) : idleSpeed;
+    canvas.removeAttribute('data-dragging');
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(type, release);
+  }
+  canvas.addEventListener('keydown', event => {
+    const axes = {ArrowUp:[-1,0,0], ArrowDown:[1,0,0], ArrowLeft:[0,-1,0],
+      ArrowRight:[0,1,0], q:[0,0,1], e:[0,0,-1]};
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const axis = Object.hasOwn(axes,key) ? axes[key] : undefined;
+    if (!axis) return;
+    event.preventDefault();
+    pose = normalize(multiply(rotation(axis,.12), pose));
+    schedule();
+  });
+  reset.addEventListener('click', () => {
+    pose = initial;
+    spinAxis = idleAxis;
+    spin = idleSpeed;
+    previousFrame = undefined;
+    schedule();
+  });
+}
+
+let gl, program, vertices, sizeUniform, poseUniform, timeUniform, frame;
+function shader(type, source) {
+  const result = gl.createShader(type);
+  gl.shaderSource(result, source);
+  gl.compileShader(result);
+  if (!gl.getShaderParameter(result, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(result));
+  return result;
+}
+function setup() {
+  gl = canvas.getContext('webgl', {alpha:true, premultipliedAlpha:false, antialias:false});
+  if (!gl) throw Error('WebGL no disponible');
+  program = gl.createProgram();
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,
+    'attribute vec2 point; void main(){gl_Position=vec4(point,0.,1.);}'));
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,document.querySelector('#fragment').textContent));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  vertices = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const point = gl.getAttribLocation(program,'point');
+  gl.enableVertexAttribArray(point);
+  gl.vertexAttribPointer(point,2,gl.FLOAT,false,0,0);
+  sizeUniform = gl.getUniformLocation(program,'size');
+  poseUniform = gl.getUniformLocation(program,'inversePose');
+  timeUniform = gl.getUniformLocation(program,'time');
+}
+function schedule() {
+  if (!frame) frame = requestAnimationFrame(draw);
+}
+function draw(now) {
+  frame = 0;
+  if (gl.isContextLost()) return;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const scale = Math.min(devicePixelRatio,1.65,1440/Math.max(width,height));
+  const pixelWidth = Math.round(width*scale);
+  const pixelHeight = Math.round(height*scale);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  advance(now);
+  gl.viewport(0,0,pixelWidth,pixelHeight);
+  gl.uniform2f(sizeUniform,pixelWidth,pixelHeight);
+  gl.uniformMatrix3fv(poseUniform,false,inverseMatrix(pose));
+  gl.uniform1f(timeUniform,reduced.matches ? 0 : (now/1000)%6283.1853);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  canvas.dataset.ready = 'true';
+  if (!reduced.matches) schedule();
+}
+function showError(error) {
+  console.error(error);
+  status.textContent = 'Este navegador no pudo cargar la vista 3D.';
+  status.hidden = false;
+  document.querySelector('footer').hidden = true;
+}
+try {
+  setup();
+  connectControls();
+  new ResizeObserver(schedule).observe(canvas);
+  reduced.addEventListener('change',schedule);
+  canvas.addEventListener('webglcontextlost', event => event.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => {
+    try { setup(); schedule(); } catch (error) { showError(error); }
+  });
+  schedule();
+} catch (error) {
+  showError(error);
+}
+</script>
+</html>

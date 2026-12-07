@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fondo interactivo IVC</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0a0036}.ivc-color-field{--violet-x:47%;--violet-y:35%;--red-x:103%;--red-y:67%;position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#0a0036;isolation:isolate}
+.ivc-color-field::before,.ivc-color-field::after{content:"";position:absolute;inset:0;pointer-events:none}
+.ivc-color-field::before{
+ background:
+ radial-gradient(ellipse 42% 81% at var(--red-x) var(--red-y),#b11e53 0%,#881b55 26%,#471552 48%,#251048aa 69%,transparent 100%),
+ radial-gradient(ellipse 39% 74% at var(--violet-x) var(--violet-y),#3200a0 0%,#26017a 24%,#190051 63%,transparent 100%),
+ linear-gradient(180deg,#110043 0%,#0c003e 51%,#0a0032 100%);
+}
+.ivc-color-field::after{background:linear-gradient(180deg,#10012f26 0%,transparent 43%,#09002411 70%,#07002255 100%)}
+</style><body><div class="ivc-color-field" aria-hidden="true"></div><script>
+(() => {
+ const field=document.querySelector('.ivc-color-field');
+ if(!field)return;
+ const still=matchMedia('(prefers-reduced-motion: reduce)');
+ let goalX=0,goalY=0,x=0,y=0,frame=0;
+ function schedule(){if(!frame)frame=requestAnimationFrame(draw);}
+ function pointer(event){
+   if(still.matches)return;
+   const bounds=field.getBoundingClientRect();
+   if(!bounds.width||!bounds.height)return;
+   goalX=Math.max(-1,Math.min(1,2*(event.clientX-bounds.left)/bounds.width-1));
+   goalY=Math.max(-1,Math.min(1,2*(event.clientY-bounds.top)/bounds.height-1));
+   schedule();
+ }
+ function css(name,value){field.style.setProperty(name,value.toFixed(2)+'%');}
+ function draw(now){
+   frame=0;
+   const t=still.matches?0:now/1000;
+   x=still.matches?0:x+(goalX-x)*.045;
+   y=still.matches?0:y+(goalY-y)*.045;
+   css('--violet-x',47+(still.matches?0:.75*Math.sin(t*.48))+x*2.1);
+   css('--violet-y',35+(still.matches?0:.64*Math.sin(t*.41))+y*1.75);
+   css('--red-x',103+(still.matches?0:1.05*Math.sin(t*.36))+x*1.8);
+   css('--red-y',67+(still.matches?0:1.1*Math.sin(t*.42))+y*2.3);
+   if(!still.matches&&!document.hidden)schedule();
+ }
+ window.addEventListener('pointermove',pointer,{passive:true});
+ document.addEventListener('pointerleave',()=>{goalX=goalY=0;schedule();});
+ still.addEventListener('change',schedule);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
+ schedule();
+})();
+
+</script></body></html>

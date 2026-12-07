@@ -140,7 +140,17 @@ vec3 material(vec3 p,vec3 n,vec3 ray){
   float junctionSoft=exp(-dot(p-vec3(.29,.45,.26),p-vec3(.29,.45,.26))*9.2);
   base+=vec3(.24,.194,.285)*ribbon*upperSoft*sqrt(max(diffuse,0.));
   base+=vec3(.30,.255,.37)*junctionSoft*smoothstep(.18,.78,diffuse);
-  vec3 coat=gloss*(.09+.34*panel(reflection,key,.53,.88))*fresnel*vec3(.89,.82,1.);
+  // A polished pearl coat changes tint with incidence and reflected direction.
+  float angle=1.-face;
+  float sweep=clamp(angle*.83+.17*(reflection.x*.5+.5),0.,1.);
+  vec3 pearl=mix(vec3(.99,.92,1.),vec3(.52,.31,1.),smoothstep(.09,.59,sweep));
+  pearl=mix(pearl,vec3(1.,.53,.75),smoothstep(.47,.94,sweep));
+  float mainSoftbox=panel(reflection,key,.56,.83);
+  float flankSoftbox=panel(reflection,normalize(vec3(.64,.27,.74)),.39,.86);
+  float studio=max(mainSoftbox,.58*flankSoftbox);
+  float microRim=pow(angle,3.1);
+  float weight=gloss*(.09+.30*studio+.14*microRim);
+  vec3 coat=pearl*weight*(.49+.52*face+.64*fresnel);
   vec3 a=abs(p);
   vec3 tip=a.x>=a.y&&a.x>=a.z?vec3(1.62,0,0):(a.y>=a.z?vec3(0,1.63,0):vec3(0,0,1.62));
   vec3 behind=a-tip;
@@ -154,7 +164,7 @@ vec3 material(vec3 p,vec3 n,vec3 ray){
   vec3 core=vec3(.047,.032,.095)*exp(-2.7*dot(p,p));
   float upper=vertical*step(0.,p.y)*exp(-pow(abs(p.y-1.44)/.39,2.));
   base+=upper*vec3(.22,.20,.25)*smoothstep(.31,.63,diffuse);
-  return base*(1.-.10*fresnel)+coat+body*(.48-.25*fresnel)+core+flash*warmth*lobe;
+  return base*(1.-.12*weight-.10*fresnel)+coat+body*(.48-.25*fresnel)+core+flash*warmth*lobe;
 }
 
 void main(){

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IVC System · Mobile demo</title>
+<style>body{margin:0;padding:24px;background:#130a32;color:#f9f5ff;font:16px system-ui}a{color:#ead8ff}</style>
+</head>
+<body>
+<p id="status" role="status">Loading the IVC System demo…</p>
+<noscript>Enable JavaScript to explore the demo.</noscript>
+<script>
+(async () => {
+  const source = new URL("../index.html", location.href);
+  const mobileStyles = "@media (max-width: 780px) {\n  .slide.ivc {\n    --mobile-gutter: clamp(18px, 5.5vw, 36px);\n    --mobile-copy-top: clamp(38px, 8svh, 74px);\n    --mobile-network-height: clamp(240px, 75vw, 320px);\n    --mobile-network-bottom: max(70px, calc(env(safe-area-inset-bottom) + 62px));\n    min-height: max(100svh, 780px);\n    align-items: start;\n    padding: var(--mobile-copy-top) var(--mobile-gutter) 0;\n    border-top: 0;\n    background: #130a32;\n  }\n\n  .slide::after {\n    background:\n      radial-gradient(ellipse 90% 34% at 79% 22%, #a84c7366, transparent 100%),\n      radial-gradient(ellipse 67% 22% at 50% 74%, #4e00edb3, transparent 98%),\n      linear-gradient(180deg, #130b28d9, #330d3e85 38%, #170a3d70 62%, #100b28d9);\n  }\n\n  .slide .ivc__stage,\n  .slide[data-view=detail] .ivc__stage,\n  .slide .diagram,\n  .slide[data-view=detail] .diagram {\n    top: auto;\n    bottom: var(--mobile-network-bottom);\n    left: var(--mobile-gutter);\n    right: var(--mobile-gutter);\n    height: var(--mobile-network-height);\n  }\n\n  .slide .ivc__stage { z-index: 2; }\n  .slide .ivc__loading { display: none; }\n  .slide[data-simple-detail] .ivc__gl { filter: blur(5.5px) brightness(.78); }\n  .slide .diagram { z-index: 3; }\n  .slide .copy { width: 100%; max-width: 100%; align-self: start; z-index: 4; }\n  .slide .intro h1 { font-size: clamp(31px, 8.2vw, 48px); max-width: 9em; line-height: 1.08; font-weight: 550; }\n  .slide .intro .tag { margin-top: 17px; font-size: 15px; }\n  .slide .intro .promise { font-size: 16px; max-width: 36ch; }\n  .slide .intro .context { font-size: 14px; line-height: 1.55; color: #ded1ef; }\n\n  .slide[data-mode=\"2\"][data-simple-detail] .card {\n    padding: 19px clamp(17px, 5vw, 28px) 21px;\n    min-height: 0;\n    border-radius: 21px;\n    background: radial-gradient(ellipse at 106% 0%, #ad82fcb3, transparent 74%),\n                linear-gradient(112deg, #6c335f9c, #46315b88);\n  }\n  .slide[data-mode=\"2\"][data-simple-detail] .card h2 {\n    font-size: clamp(26px, 7vw, 35px);\n    gap: 10px;\n    font-weight: 550;\n  }\n  .slide[data-mode=\"2\"][data-simple-detail] .card p {\n    margin-top: 5px;\n    font-size: clamp(14px, 3.7vw, 17px);\n    line-height: 1.48;\n  }\n\n  .slide .card #card-platform { display: none; }\r\n  .slide .brain-float { width: min(79%, 440px); }\n  .slide .node {\n    min-height: 36px;\n    padding: 6px 8px;\n    font-size: 11px;\n    background: linear-gradient(155deg, #6a50a057, #2c1a4caa);\n    box-shadow: inset 0 1px #ffffff14;\n  }\n  .slide .node::after { content: \"\"; position: absolute; inset: -4px 0; }\n  .slide[data-mode=\"2\"][data-simple-detail] .node:not([aria-pressed=\"true\"]) { opacity: .72; }\n  .slide[data-mode=\"2\"][data-simple-detail] .node[aria-pressed=\"true\"] {\n    background: linear-gradient(172deg, #d42567, #8b23b9);\n    border-color: #fbc2e69e;\n    box-shadow: inset 0 1px #fff4, 0 0 17px #f9387b75;\n  }\n  .slide .network .logo { width: 58px; height: 58px; }\n  .slide .logo span { font-size: 10px; }\n  .slide .back {\n    z-index: 5;\n    right: var(--mobile-gutter);\n    bottom: max(17px, calc(env(safe-area-inset-bottom) + 12px));\n    width: 42px;\n    height: 42px;\n    font-size: 18px;\n  }\n  .slide .ivc-scroll-guide {\n    left: var(--mobile-gutter);\n    bottom: max(29px, calc(env(safe-area-inset-bottom) + 24px));\n    z-index: 4;\n    gap: 11px;\n    font-size: 11px;\n  }\n  .slide .ivc-scroll-meter i { width: 10px; }\n  .slide .ivc-scroll-meter i.reached { background: #ff648f; }\n}\r\n\r\n\n";
+  try {
+    const response = await fetch(source);
+    if (!response.ok) throw new Error("Demo unavailable");
+    const html = await response.text();
+    if (!html.includes('id="ivc-system"') || !html.includes("</style>")) throw new Error("Invalid demo");
+    document.open();
+    document.write(html.replace("</style>", () => mobileStyles + "\n</style>"));
+    document.close();
+  } catch {
+    document.getElementById("status").textContent = "The mobile demo couldn't load. Please reload this page.";
+  }
+})();
+</script>
+</body>
+</html>
